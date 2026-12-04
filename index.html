@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#d8dfe9">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>量子漫游者</title>
+<style>
+:root {
+  --ink: #18202c;
+  --ink-soft: #4a5568;
+  --mute: #768299;
+  --org: #ff8414;
+  --org-glow: #ffaa4c;
+  --org-deep: #c95600;
+  --cream: #f4ecd8;
+  --ok: #10b981;
+  --bad: #ef4444;
+  
+  /* 精密镀铬灯座阴影 */
+  --bezel-lens: 
+    0 0 0 1.5px #ffffff,
+    0 0 0 3px rgba(130, 144, 172, 0.55),
+    0 2px 4px rgba(30, 42, 68, 0.35),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.35),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    
+  /* 深凹槽模具质感 */
+  --recess: 
+    inset 0 2.5px 6px rgba(45, 58, 86, 0.32),
+    inset 0 1px 2px rgba(45, 58, 86, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65),
+    0 1.5px 0 rgba(255, 255, 255, 0.95);
+
+  /* 凸起实体按键质感 */
+  --tactile-btn:
+    0 0 0 1px rgba(136, 148, 174, 0.65),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2.5px 4px rgba(110, 124, 152, 0.28),
+    0 4px 10px rgba(45, 58, 88, 0.22),
+    0 1px 2px rgba(45, 58, 88, 0.15);
+
+  --f: "SF Pro Display", "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --m: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hidden { display: none !important; }
+
+/* 工作台桌面背景：微纹理工程垫板 */
+body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 14px;
+  font-family: var(--f);
+  color: var(--ink);
+  background-color: #d8dfe9;
+  background-image: 
+    radial-gradient(circle at 20% 10%, rgba(255, 138, 31, 0.16), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(88, 128, 220, 0.18), transparent 46%),
+    linear-gradient(rgba(110, 125, 155, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(110, 125, 155, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(75, 90, 120, 0.22) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px, 12px 12px;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  outline: none;
+}
+
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--org); outline-offset: 2px; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 50% { opacity: 0.35; } }
+@keyframes pulse-ok {
+  0% { box-shadow: var(--bezel-lens), 0 0 0 0 rgba(16, 185, 129, 0.65); }
+  100% { box-shadow: var(--bezel-lens), 0 0 0 9px rgba(16, 185, 129, 0); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
+}
+
+/* 外层金属防撞护框（拉丝阳极氧化铝边缘） */
+.chassis-frame {
+  position: relative;
+  width: 100%;
+  max-width: 28.5rem;
+  padding: 6px;
+  border-radius: 40px;
+  background: linear-gradient(145deg, #ffffff 0%, #cfd6e3 35%, #a7b2c6 75%, #dce2ec 100%);
+  box-shadow: 
+    0 35px 70px rgba(35, 48, 80, 0.35),
+    0 12px 24px rgba(35, 48, 80, 0.18),
+    0 0 0 1px rgba(110, 122, 148, 0.6),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+/* 主机身面板：磨砂珠光陶瓷 + 细腻材质颗粒 */
+.panel {
+  position: relative;
+  width: 100%;
+  border-radius: 34px;
+  padding: 24px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: 
+    radial-gradient(ellipse 95% 35% at 50% 0%, rgba(255, 255, 255, 0.95), transparent),
+    linear-gradient(170deg, #f8fafd 0%, #eaEEF5 55%, #dde3ee 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 
+    inset 0 2px 3px #ffffff,
+    inset 0 -5px 12px rgba(115, 130, 160, 0.28),
+    0 2px 6px rgba(40, 52, 80, 0.15);
+  overflow: hidden;
+}
+
+/* 微米级磨砂颗粒噪点层 */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: radial-gradient(rgba(80, 95, 125, 0.14) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+  z-index: 0;
+}
+
+.panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 顶部装饰铭牌与防滑散热槽 */
+.deco {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  font: 800 10px var(--m);
+  letter-spacing: 0.22em;
+  color: #8893a8;
+  text-shadow: 0 1px 0 #ffffff, 0 -0.5px 0 rgba(40, 52, 80, 0.15);
+}
+
+.screw {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #c5cddb 60%, #8e99ae);
+  box-shadow: 
+    inset 0 1px 1px #fff,
+    0 0 0 1px rgba(110, 124, 150, 0.55),
+    0 1px 1px rgba(255, 255, 255, 0.8);
+  position: relative;
+}
+
+.screw::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  right: 2px;
+  height: 1.5px;
+  background: rgba(65, 78, 105, 0.65);
+  transform: translateY(-50%) rotate(-32deg);
+  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.7);
+}
+
+.hazard {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(95, 110, 140, 0.38) 0 1.5px,
+    rgba(255, 255, 255, 0.85) 1.5px 3px,
+    transparent 3px 8px
+  );
+  -webkit-mask: linear-gradient(90deg, #000 30%, transparent);
+  mask: linear-gradient(90deg, #000 30%, transparent);
+}
+
+/* 头部标题与状态区 */
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title h1 {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: transparent;
+  background: linear-gradient(180deg, #2b354b 0%, #121722 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.95));
+}
+
+.title small {
+  display: block;
+  margin-top: 4px;
+  font: 800 9px var(--m);
+  letter-spacing: 0.32em;
+  color: #8b96ab;
+  text-shadow: 0 1px 0 #ffffff;
+}
+
+.head-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 凹槽定位状态舱 */
+.geo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 13px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(202, 211, 226, 0.65), rgba(246, 249, 253, 0.85));
+  box-shadow: var(--recess);
+}
+
+#geo-status-text {
+  font: 700 11px var(--m);
+  color: var(--mute);
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+#geo-status-text[class*=emerald] { color: #0b875b; }
+#geo-status-text[class*=red] { color: #c93026; }
+
+/* 宝石级光学指示灯珠 */
+.geo-dot {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+  background: 
+    radial-gradient(circle at 32% 26%, #ffffff 0 14%, rgba(255, 255, 255, 0) 36%),
+    radial-gradient(circle at 50% 78%, rgba(255, 255, 255, 0.55), transparent 48%),
+    radial-gradient(circle at 50% 50%, #b8c1d1, #8792a6);
+  box-shadow: var(--bezel-lens);
+}
+
+.geo-dot.success {
+  background: 
+    radial-gradient(circle at 32% 26%, #ffffff 0 14%, rgba(255, 255, 255, 0) 36%),
+    radial-gradient(circle at 50% 78%, rgba(180, 255, 225, 0.85), transparent 48%),
+    radial-gradient(circle, #34d399, #059669);
+  animation: pulse-ok 2.2s infinite;
+}
+
+.geo-dot.fail {
+  background: 
+    radial-gradient(circle at 32% 26%, #ffffff 0 14%, rgba(255, 255, 255, 0) 36%),
+    radial-gradient(circle at 50% 78%, rgba(255, 200, 195, 0.85), transparent 48%),
+    radial-gradient(circle, #f87171, #dc2626);
+  box-shadow: var(--bezel-lens), 0 0 10px rgba(239, 68, 68, 0.65);
+}
+
+.geo-dot.loading {
+  background: 
+    radial-gradient(circle at 32% 26%, #ffffff 0 14%, rgba(255, 255, 255, 0) 36%),
+    radial-gradient(circle at 50% 78%, rgba(255, 230, 190, 0.85), transparent 48%),
+    radial-gradient(circle, #fb923c, #ea580c);
+  animation: blink 0.8s steps(2) infinite;
+}
+
+.geo-dot.dim { opacity: 0.4; }
+
+/* 机械微动按键：Key 选择器 */
+#anu-key-wrap { display: flex; align-items: center; }
+
+.anu-key-btn {
+  padding: 6px 13px;
+  border-radius: 99px;
+  font: 800 11.5px var(--m);
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #ffffff;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f4f9 48%, #dfe5ef 52%, #edf1f7 100%);
+  box-shadow: var(--tactile-btn);
+  transition: transform 0.08s, box-shadow 0.08s, color 0.15s;
+}
+
+.anu-key-btn:not(:disabled):hover {
+  color: var(--org-deep);
+}
+
+.anu-key-btn:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 
+    0 0 0 1px rgba(136, 148, 174, 0.65),
+    inset 0 2px 4px rgba(70, 84, 115, 0.35),
+    0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+.anu-key-btn:disabled { opacity: 0.5; cursor: default; }
+
+.anu-key-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  z-index: 40;
+  width: min(17.5rem, 100%);
+  max-height: 14rem;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  background: linear-gradient(180deg, rgba(252, 254, 255, 0.92), rgba(235, 240, 248, 0.88));
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid #ffffff;
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 
+    0 0 0 1px rgba(135, 148, 175, 0.45),
+    0 20px 42px rgba(35, 48, 80, 0.32),
+    inset 0 1px 0 #ffffff;
+}
+
+.anu-key-item {
+  padding: 7px 0;
+  border-radius: 9px;
+  font: 700 12px var(--m);
+  text-align: center;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 2px rgba(60, 75, 110, 0.08);
+  transition: all 0.1s;
+}
+
+.anu-key-item:hover {
+  background: linear-gradient(180deg, #ffa84c, #f06d0a);
+  color: #260f02;
+  box-shadow: 0 2px 6px rgba(240, 109, 10, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* 中央核心：精密滚花金属表圈 + 蓝宝石玻璃表盘 + 凸面透镜按键 */
+.stage {
+  position: relative;
+  width: min(100%, 336px);
+  aspect-ratio: 1;
+  margin: 2px auto;
+}
+
+/* 滚花金属外圈与深凹表盘座 */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: 
+    repeating-conic-gradient(
+      rgba(95, 110, 142, 0.28) 0deg 1deg,
+      rgba(255, 255, 255, 0.7) 1deg 2deg,
+      transparent 2deg 3deg
+    ),
+    radial-gradient(circle at 30% 20%, #ffffff 0%, #e6ebf3 48%, #b8c2d4 88%, #9aa6bc 100%);
+  box-shadow: 
+    0 0 0 1px rgba(130, 144, 172, 0.75),
+    0 22px 38px rgba(38, 52, 86, 0.34),
+    0 6px 12px rgba(38, 52, 86, 0.18),
+    inset 0 2.5px 4px #ffffff,
+    inset 0 -5px 10px rgba(95, 110, 142, 0.45);
+}
+
+/* 表圈内侧倒角金属环 */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: linear-gradient(180deg, #b5bfd1 0%, #ffffff 100%);
+  box-shadow: 
+    inset 0 2px 5px rgba(30, 42, 68, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+  z-index: 0;
+}
+
+.rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rd {
+  opacity: 0;
+  transition: opacity 0.4s;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.stage.busy .rd {
+  opacity: 1;
+  animation: spin 5s linear infinite;
+}
+
+/* 中央凸面烟熏光学玻璃主按钮 */
+.gen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  z-index: 2;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  background: 
+    /* 顶部弧面玻璃环境高光 */
+    radial-gradient(ellipse 58% 28% at 50% 13%, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.08) 65%, transparent),
+    /* 底部琥珀色次表面散射折射光 */
+    radial-gradient(ellipse 46% 18% at 50% 93%, rgba(255, 145, 45, 0.62), transparent),
+    /* 深邃蓝宝石烟熏玻璃腔体 */
+    radial-gradient(circle at 50% 45%, #2e3a59 0%, #141a2b 62%, #070a12 100%);
+  box-shadow: 
+    inset 0 2.5px 4px rgba(255, 255, 255, 0.7),
+    inset 0 -14px 26px rgba(255, 132, 20, 0.28),
+    inset 0 0 0 6px rgba(255, 255, 255, 0.06),
+    0 0 0 4px rgba(10, 14, 24, 0.85),
+    0 14px 26px rgba(0, 0, 0, 0.68),
+    0 0 36px rgba(255, 132, 20, 0.25);
+  transition: transform 0.09s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.09s, filter 0.3s, opacity 0.3s;
+}
+
+.gen:not(:disabled):hover {
+  filter: brightness(1.12);
+  box-shadow: 
+    inset 0 2.5px 4px rgba(255, 255, 255, 0.8),
+    inset 0 -16px 30px rgba(255, 140, 30, 0.38),
+    inset 0 0 0 6px rgba(255, 255, 255, 0.08),
+    0 0 0 4px rgba(10, 14, 24, 0.85),
+    0 16px 30px rgba(0, 0, 0, 0.72),
+    0 0 44px rgba(255, 138, 31, 0.38);
+}
+
+/* 真实机械下压行程 */
+.gen:not(:disabled):active {
+  transform: translate(-50%, calc(-50% + 5px)) scale(0.978);
+  box-shadow: 
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -8px 18px rgba(255, 138, 31, 0.2),
+    inset 0 0 0 6px rgba(255, 255, 255, 0.04),
+    0 0 0 4px rgba(10, 14, 24, 0.9),
+    0 4px 10px rgba(0, 0, 0, 0.75),
+    0 0 22px rgba(255, 138, 31, 0.3);
+}
+
+.gen::before, .gen::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.gen::before {
+  inset: -2px;
+  border: 2px solid var(--org);
+}
+
+.gen::after {
+  inset: -10px;
+  background: conic-gradient(transparent 0 50%, var(--org-glow), var(--org));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3.5px));
+  transition: opacity 0.3s;
+}
+
+.gen.busy { cursor: progress; }
+.gen.busy::before { animation: ripple 1.5s ease-out infinite; }
+.gen.busy::after { opacity: 1; animation: spin 1.05s linear infinite; }
+
+@keyframes ripple {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.38); }
+}
+
+.gen.off {
+  filter: grayscale(1) brightness(0.85);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.logo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.arc, .dash, .nuc {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.atom {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: spin 26s linear infinite;
+}
+
+.dash { animation: spin 60s linear infinite reverse; }
+.arc { animation: spin 8s linear infinite; }
+.atom ellipse { transition: stroke 0.3s; }
+
+.busy .atom { animation-duration: 2.6s; }
+.busy .arc { animation-duration: 1.2s; }
+.busy .dash { animation-duration: 6s; }
+.busy .atom ellipse { stroke: var(--org); }
+.busy .atom circle { fill: #ffffff; }
+.busy .nuc { animation: nuc 0.5s ease-in-out infinite alternate; }
+
+@keyframes nuc { to { transform: scale(1.5); } }
+
+.gen-text {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 18%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.tap {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  color: var(--org-glow);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+#btn-text {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.45), 0 2px 3px rgba(0, 0, 0, 0.85);
+}
+
+.gen.busy #btn-text {
+  font-size: 15.5px;
+  animation: blink 1s steps(2) infinite;
+}
+
+.gen.busy .tap, .gen.off .tap { visibility: hidden; }
+.gen.off #btn-text { font-size: 11.5px; letter-spacing: 0.04em; }
+
+/* 主题输入模块：深模具内凹槽 */
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #ffffff;
+}
+
+.lab b {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: 
+    radial-gradient(circle at 32% 26%, #ffffff 0 16%, transparent 38%),
+    radial-gradient(circle, #ffaa4c, #e06500);
+  box-shadow: var(--bezel-lens), 0 0 8px rgba(255, 132, 20, 0.65);
+}
+
+.lab em {
+  margin-left: auto;
+  font: 800 9px var(--m);
+  letter-spacing: 0.24em;
+  font-style: normal;
+  color: #8b96ab;
+  text-shadow: 0 1px 0 #ffffff;
+}
+
+.field {
+  width: 100%;
+  padding: 13px 16px;
+  font: 600 15.5px var(--f);
+  border-radius: 16px;
+  color: var(--ink);
+  caret-color: var(--org);
+  background: linear-gradient(180deg, rgba(204, 213, 228, 0.62) 0%, rgba(244, 247, 252, 0.85) 100%);
+  box-shadow: var(--recess);
+  transition: box-shadow 0.22s, background 0.22s;
+}
+
+.field::placeholder {
+  color: #96a1b5;
+  font-weight: 500;
+}
+
+.field:focus {
+  background: linear-gradient(180deg, rgba(212, 220, 234, 0.55) 0%, rgba(252, 254, 255, 0.95) 100%);
+  box-shadow: 
+    var(--recess),
+    0 0 0 2px rgba(255, 132, 20, 0.85),
+    0 0 18px rgba(255, 132, 20, 0.28);
+}
+
+/* 警示灯牌错误提示 */
+#error-box {
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.65;
+  color: #8c1d15;
+  background: linear-gradient(180deg, rgba(255, 238, 236, 0.95), rgba(254, 220, 216, 0.88));
+  border: 1px solid #ffffff;
+  border-left: 4px solid var(--bad);
+  border-radius: 14px;
+  padding: 11px 14px;
+  box-shadow: 
+    0 0 0 1px rgba(224, 68, 58, 0.3),
+    0 8px 18px rgba(224, 68, 58, 0.14),
+    inset 0 1px 0 #ffffff;
+}
+
+/* 结果面板：物理分割凹线 + 烟熏光学玻璃读数窗 */
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  position: relative;
+  animation: rise 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 真实机械接缝凹线 */
+.result::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4px;
+  right: -4px;
+  height: 2px;
+  background: linear-gradient(180deg, rgba(95, 110, 142, 0.32) 0%, rgba(255, 255, 255, 0.95) 100%);
+  border-radius: 2px;
+}
+
+.readout {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.28fr;
+  gap: 9px;
+}
+
+/* 烟熏玻璃 OLED 读数窗：带微点阵屏幕纹理与玻璃斜向反光 */
+.cell {
+  position: relative;
+  padding: 12px 6px 13px;
+  text-align: center;
+  min-width: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: 
+    /* 玻璃面板斜向高光 */
+    linear-gradient(165deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 44%, transparent 45%),
+    /* 微型点阵屏幕肌理 */
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    /* 深邃液晶底色 */
+    linear-gradient(180deg, #1e2638 0%, #090c14 100%);
+  background-size: auto, 4px 4px, auto;
+  box-shadow: 
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.8),
+    0 0 0 1.5px rgba(24, 32, 48, 0.85),
+    0 0 0 3px rgba(255, 255, 255, 0.75),
+    0 8px 16px rgba(35, 48, 82, 0.28);
+}
+
+.cell i {
+  display: block;
+  font: 700 10px var(--f);
+  font-style: normal;
+  letter-spacing: 0.12em;
+  color: #8b98b2;
+  margin-bottom: 5px;
+}
+
+.cell strong {
+  font: 800 15.5px var(--m);
+  color: #f8fafc;
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+}
+
+.dist {
+  font: 900 23px/1 var(--m);
+  color: var(--org);
+  text-shadow: 0 0 16px rgba(255, 132, 20, 0.8);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+}
+
+.dist u {
+  text-decoration: none;
+  font: 700 11.5px var(--f);
+  color: #9aa7c0;
+  margin-left: 3px;
+  text-shadow: none;
+}
+
+/* 双色注塑实体导航主推按钮 */
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px;
+  border-radius: 99px;
+  color: #291002;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: 
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.08) 48%, transparent 50%),
+    linear-gradient(180deg, #ffaa4c 0%, #f5720c 65%, #df5e00 100%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -4px 8px rgba(180, 65, 0, 0.45),
+    0 0 0 1px rgba(185, 85, 8, 0.55),
+    0 10px 22px rgba(245, 114, 12, 0.42),
+    0 3px 6px rgba(45, 58, 88, 0.2);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+}
+
+.nav:hover {
+  filter: brightness(1.05);
+}
+
+.nav:active {
+  transform: translateY(3px);
+  box-shadow: 
+    inset 0 2px 6px rgba(140, 50, 0, 0.55),
+    0 0 0 1px rgba(185, 85, 8, 0.55),
+    0 3px 8px rgba(245, 114, 12, 0.35);
+}
+
+.nav i { font-style: normal; opacity: 0.75; }
+
+/* 底部铭牌与能量槽 */
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.lock span {
+  display: block;
+  font: 800 9.5px var(--m);
+  letter-spacing: 0.36em;
+  color: #dc7214;
+  text-shadow: 0 1px 0 #ffffff;
+}
+
+/* 凹印压铸金属标识 */
+.lock strong {
+  display: block;
+  font: 900 38px/1 "Arial Black", Impact, Helvetica, sans-serif;
+  letter-spacing: 0.03em;
+  color: transparent;
+  background: linear-gradient(180deg, #4b5675 0%, #232b42 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 1.5px 0 rgba(255, 255, 255, 0.95));
+}
+
+.batt small {
+  display: block;
+  margin-top: 8px;
+  font: 800 9px var(--m);
+  letter-spacing: 0.16em;
+  color: #8b96ab;
+  text-shadow: 0 1px 0 #ffffff;
+}
+
+.bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 5px 8px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(202, 211, 226, 0.65), rgba(246, 249, 253, 0.85));
+  box-shadow: var(--recess);
+}
+
+.bars i {
+  width: 17px;
+  height: 7px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffe0b5 0%, var(--org) 55%, #d65c00 100%);
+  box-shadow: 
+    0 0 7px rgba(255, 132, 20, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.bars i:nth-child(n+5) {
+  background: linear-gradient(180deg, #d5dce8, #eef2f8);
+  box-shadow: inset 0 1.5px 2px rgba(75, 90, 120, 0.35), 0 1px 0 #ffffff;
+}
+
+.bars b {
+  font-size: 11px;
+  font-weight: 900;
+  margin-left: 2px;
+  color: #8b96ab;
+  text-shadow: 0 1px 0 #ffffff;
+}
+
+.is-busy .bars i { animation: charge 1.2s infinite; }
+.bars i:nth-child(2) { animation-delay: 0.12s !important; }
+.bars i:nth-child(3) { animation-delay: 0.24s !important; }
+.bars i:nth-child(4) { animation-delay: 0.36s !important; }
+.bars i:nth-child(5) { animation-delay: 0.48s !important; }
+.bars i:nth-child(6) { animation-delay: 0.6s !important; }
+
+@keyframes charge {
+  0%, 100% {
+    background: linear-gradient(180deg, #d5dce8, #eef2f8);
+    box-shadow: inset 0 1.5px 2px rgba(75, 90, 120, 0.35);
+  }
+  40%, 60% {
+    background: linear-gradient(180deg, #ffe0b5, var(--org) 55%, #d65c00);
+    box-shadow: 0 0 8px rgba(255, 132, 20, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+}
+
+.lamps {
+  display: flex;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(202, 211, 226, 0.65), rgba(246, 249, 253, 0.85));
+  box-shadow: var(--recess);
+}
+
+.lamps i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: 
+    radial-gradient(circle at 32% 26%, #ffffff 0 16%, transparent 38%),
+    radial-gradient(circle at 50% 78%, rgba(255, 255, 255, 0.55), transparent 48%),
+    radial-gradient(circle, #bcc5d4, #8b96ab);
+  box-shadow: var(--bezel-lens);
+}
+
+.lamps i:first-child {
+  background: 
+    radial-gradient(circle at 32% 26%, #ffffff 0 16%, transparent 38%),
+    radial-gradient(circle at 50% 78%, rgba(255, 230, 190, 0.85), transparent 48%),
+    radial-gradient(circle, #ffaa4c, #e06500);
+  box-shadow: var(--bezel-lens), 0 0 10px rgba(255, 132, 20, 0.65);
+}
+</style>
+</head>
+<body>
+
+<div class="chassis-frame">
+  <div class="panel">
+
+      <div class="deco">
+        <span class="screw"></span>
+        <span>QR-01</span>
+        <span class="hazard"></span>
+        <span class="screw"></span>
+      </div>
+
+      <div class="head header-bar">
+          <div class="title"><h1>量子漫游者</h1><small>QUANTUM ROVER</small></div>
+          <div class="head-r">
+              <div id="anu-key-wrap" class="hidden">
+                  <button type="button" id="anu-key-btn" class="anu-key-btn" aria-haspopup="listbox" aria-expanded="false"><span id="anu-key-label">Key 1</span></button>
+                  <div id="anu-key-menu" class="anu-key-menu hidden" role="listbox"></div>
+              </div>
+              <div class="geo" title="定位状态">
+                  <span id="geo-status-text" class="text-xs text-gray-400">定位中...</span>
+                  <span id="geo-dot" class="geo-dot pending"></span>
+              </div>
+          </div>
+      </div>
+
+      <div class="stage">
+          <svg class="rings" viewBox="0 0 400 400" aria-hidden="true">
+              <defs>
+                  <radialGradient id="face" cx="50%" cy="38%" r="64%">
+                    <stop offset="0" stop-color="#27324d"/>
+                    <stop offset=".68" stop-color="#0e1320"/>
+                    <stop offset="1" stop-color="#05070c"/>
+                  </radialGradient>
+                  <linearGradient id="glare" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity=".34"/>
+                    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="glassring" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+                    <stop offset=".5" stop-color="#ffffff" stop-opacity=".1"/>
+                    <stop offset="1" stop-color="#ff8414" stop-opacity=".65"/>
+                  </linearGradient>
+              </defs>
+              <!-- 深邃表盘基底 -->
+              <circle cx="200" cy="200" r="171" fill="url(#face)" stroke="#05070c" stroke-width="3.5"/>
+              <!-- 蓝宝石表镜弧形反光 -->
+              <path d="M44 162C60 68 140 29 200 29C260 29 340 68 356 162C300 108 100 108 44 162Z" fill="url(#glare)"/>
+              <circle cx="200" cy="200" r="168" fill="none" stroke="#ffffff" stroke-opacity=".2"/>
+              <!-- 精密罗盘刻度 -->
+              <g fill="none" stroke="#f4ecd8" transform="rotate(-90 200 200)">
+                <circle cx="200" cy="200" r="154" stroke-opacity=".42" stroke-width="7" stroke-dasharray="1 12.4"/>
+                <circle cx="200" cy="200" r="153" stroke-opacity=".92" stroke-width="10" stroke-dasharray="2.2 79.5"/>
+              </g>
+              <g fill="#b5bfd4" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="12" font-weight="800" text-anchor="middle">
+                <text x="200" y="64" fill="#ff8414">N</text>
+                <text x="338" y="204">E</text>
+                <text x="200" y="344">S</text>
+                <text x="62" y="204">W</text>
+              </g>
+              <circle class="rd" cx="200" cy="200" r="163" fill="none" stroke="#ff8414" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+              <g stroke="#ffffff" stroke-opacity=".12"><path d="M200 70v60M200 270v60M70 200h60M270 200h60"/></g>
+              <!-- 导光光环 -->
+              <circle cx="200" cy="200" r="124" fill="none" stroke="#ff8414" stroke-opacity=".2" stroke-width="14"/>
+              <circle cx="200" cy="200" r="123" fill="none" stroke="url(#glassring)" stroke-width="4"/>
+              <!-- 北向三角指针 -->
+              <path d="M200 31l-8-17h16z" fill="#ff8414" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+
+          <select id="point-type" class="hidden" aria-hidden="true"><option value="power" selected>能量点</option></select>
+          <select id="radius-select" class="hidden" aria-hidden="true"><option value="5000" selected>5000米</option></select>
+
+          <button id="generate-btn" class="gen" type="button">
+              <svg class="logo" viewBox="0 0 200 200" aria-hidden="true">
+                  <defs>
+                      <radialGradient id="orb" cx="38%" cy="32%" r="75%">
+                        <stop offset="0" stop-color="#fff4e0"/>
+                        <stop offset=".4" stop-color="#ffa84c"/>
+                        <stop offset="1" stop-color="#d65c00"/>
+                      </radialGradient>
+                      <radialGradient id="halo">
+                        <stop offset="0" stop-color="#ff8414" stop-opacity=".6"/>
+                        <stop offset="1" stop-color="#ff8414" stop-opacity="0"/>
+                      </radialGradient>
+                  </defs>
+                  <circle class="dash" cx="100" cy="100" r="92" fill="none" stroke="#f2e8d0" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="1.5 6"/>
+                  <circle class="arc" cx="100" cy="100" r="85" fill="none" stroke="#ff8414" stroke-width="3" stroke-linecap="round" stroke-dasharray="50 484"/>
+                  <g transform="translate(100 72)">
+                      <g class="atom">
+                          <g fill="none" stroke="#f2e8d0" stroke-opacity=".88" stroke-width="1.8">
+                            <ellipse rx="44" ry="16"/>
+                            <ellipse rx="44" ry="16" transform="rotate(60)"/>
+                            <ellipse rx="44" ry="16" transform="rotate(120)"/>
+                          </g>
+                          <g fill="#ff9d3b">
+                              <circle r="3.8"><animateMotion dur="2.4s" repeatCount="indefinite" path="M-44 0a44 16 0 1 0 88 0a44 16 0 1 0-88 0"/></circle>
+                              <g transform="rotate(60)"><circle r="3.8"><animateMotion dur="3.1s" repeatCount="indefinite" path="M-44 0a44 16 0 1 0 88 0a44 16 0 1 0-88 0"/></circle></g>
+                              <g transform="rotate(120)"><circle r="3.8"><animateMotion dur="3.8s" repeatCount="indefinite" path="M-44 0a44 16 0 1 0 88 0a44 16 0 1 0-88 0"/></circle></g>
+                          </g>
+                      </g>
+                      <circle class="nuc" r="17" fill="url(#halo)"/>
+                      <circle class="nuc" r="7.5" fill="url(#orb)"/>
+                  </g>
+              </svg>
+              <span class="gen-text"><span class="tap">点此</span><span id="btn-text">生成</span></span>
+          </button>
+      </div>
+
+      <div class="sec">
+          <label class="lab" for="intent-input"><b></b>主题<em>THEME</em></label>
+          <input type="text" id="intent-input" class="field" autocomplete="off" placeholder="写下此行的意图，可留空">
+      </div>
+
+      <div class="entropy-list hidden" id="entropy-list" aria-hidden="true">
+          <label class="entropy-card" data-card="randomorg">
+              <input type="radio" name="entropy-source" value="randomorg">
+              <div class="ec-row"><span class="geo-dot pending dim" data-dot="randomorg"></span><span class="ec-label">大气噪声</span><span class="ec-status idle" data-status="randomorg">未选中</span></div>
+          </label>
+          <label class="entropy-card selected" data-card="anu">
+              <input type="radio" name="entropy-source" value="anu" checked>
+              <div class="ec-row"><span class="geo-dot pending" data-dot="anu"></span><span class="ec-label">量子涨落</span><span class="ec-status ready" data-status="anu">待生成</span></div>
+          </label>
+      </div>
+      <div id="error-box" class="hidden"></div>
+
+      <div id="result-panel" class="result hidden">
+          <div class="lab"><b></b><span>量子矩阵计算结果</span><em>RESULT</em></div>
+          <div class="readout">
+              <div class="cell"><i>纬度</i><strong id="target-lat">-</strong></div>
+              <div class="cell"><i>经度</i><strong id="target-lng">-</strong></div>
+              <div class="cell"><i>直线距离</i><div id="target-emerald" class="dist"><span id="dist-num">-</span><u>米</u></div></div>
+          </div>
+          <a id="nav-link" href="#" onclick="return launchBaiduMapNav(event);" class="nav"><span>百度地图步行导航</span><i>▶</i></a>
+      </div>
+
+      <div class="foot">
+          <div>
+              <div class="lock"><span>▶ QUANTUM ◀</span><strong>LOCKON</strong></div>
+              <div class="batt"><small>BATTERY ENERGY</small><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><b>+</b></div></div>
+          </div>
+          <span class="lamps"><i></i><i></i><i></i></span>
+      </div>
+  </div>
+</div>
+
+    <!-- 核心算法与逻辑脚本（原样保留，未改动） -->
+    <script>
+        let currentLat = 39.915;   // 仅占位；定位没成功前绝不允许参与计算
+        let currentLng = 116.404;
+        let lastNavUrl = '';       // 保存最近一次生成的百度地图唤起链接
+        let geoOk = false;         // 定位是否成功；false = 禁止生成
+
+        function refreshGenerateAvailability() {
+            const btn = document.getElementById('generate-btn');
+            const txt = document.getElementById('btn-text');
+            if (!btn || !txt) return;
+            btn.disabled = !geoOk;
+            txt.innerText = geoOk ? '生成' : '定位失败，无法生成';
+        }
+
+        function showError(msg) {
+            const box = document.getElementById('error-box');
+            if (box) {
+                box.innerText = '⛔ ' + msg;
+                box.classList.remove('hidden');
+            }
+            document.getElementById('result-panel').classList.add('hidden');
+            lastNavUrl = '';
+            document.getElementById('nav-link').setAttribute('href', '#');
+        }
+
+        function clearError() {
+            const box = document.getElementById('error-box');
+            if (box) box.classList.add('hidden');
+        }
+
+        function setGeoStatus(state) {
+            const dot = document.getElementById('geo-dot');
+            const txt = document.getElementById('geo-status-text');
+            if (!dot || !txt) return;
+            dot.classList.remove('pending', 'success', 'fail');
+            dot.classList.add(state);
+            geoOk = (state === 'success');
+            if (state === 'success') {
+                txt.innerText = '已定位';
+                txt.className = 'text-xs text-emerald-400';
+            } else if (state === 'fail') {
+                txt.innerText = '定位失败';
+                txt.className = 'text-xs text-red-400';
+            } else {
+                txt.innerText = '定位中...';
+                txt.className = 'text-xs text-gray-400';
+            }
+            refreshGenerateAvailability();
+        }
+
+        const SOURCE_STORAGE_KEY = 'quantum-wanderer.entropy-source';
+        const VALID_SOURCES = ['randomorg', 'anu'];
+
+        function loadSavedSource() {
+            try {
+                const v = localStorage.getItem(SOURCE_STORAGE_KEY);
+                return VALID_SOURCES.indexOf(v) !== -1 ? v : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveSource(id) {
+            try {
+                localStorage.setItem(SOURCE_STORAGE_KEY, id);
+            } catch (e) {}
+        }
+
+        let currentSource = 'anu';
+        let generating = false;
+        let generationToken = 0;
+        const requestCounts = { randomorg: 0, anu: 0 };
+
+        function getActiveSource() {
+            const el = document.querySelector('input[name="entropy-source"]:checked');
+            return el ? el.value : 'randomorg';
+        }
+
+        function setSourceStatus(id, state) {
+            const dot = document.querySelector('[data-dot="' + id + '"]');
+            if (!dot) return;
+            const label = {
+                idle:    '未选中',
+                ready:   '待生成',
+                loading: '获取中',
+                success: '成功',
+                fail:    '失败'
+            };
+            const map = {
+                idle:    ['pending', true ],
+                ready:   ['pending', false],
+                loading: ['loading', false],
+                success: ['success', false],
+                fail:    ['fail',    false]
+            };
+            const m = map[state] || map.ready;
+            dot.classList.remove('pending', 'loading', 'success', 'fail', 'dim');
+            dot.classList.add(m[0]);
+            if (m[1]) dot.classList.add('dim');
+
+            const txt = document.querySelector('[data-status="' + id + '"]');
+            if (txt) {
+                txt.innerText = label[state] || label.ready;
+                txt.className = 'ec-status ' + (state === 'idle' || state === 'ready' ||
+                    state === 'loading' || state === 'success' || state === 'fail' ? state : 'ready');
+            }
+        }
+
+        function assertActive(id) {
+            if (getActiveSource() !== id || currentSource !== id) {
+                throw new Error('内部保护：未选中的熵源被尝试调用，已阻止（未发出任何请求）');
+            }
+            setSourceStatus(id, 'loading');
+        }
+
+        function markRequestSent(id) {
+            requestCounts[id] += 1;
+        }
+
+        function onSourceChange(next) {
+            if (generating) {
+                const el = document.querySelector('input[name="entropy-source"][value="' + currentSource + '"]');
+                if (el) el.checked = true;
+                return;
+            }
+            if (next === currentSource) return;
+            currentSource = next;
+            saveSource(next);
+            generationToken += 1;
+            refreshAnuKeyPicker();
+
+            document.querySelectorAll('.entropy-card').forEach(card => {
+                card.classList.toggle('selected', card.dataset.card === next);
+            });
+            ['randomorg', 'anu'].forEach(id => {
+                setSourceStatus(id, id === next ? 'ready' : 'idle');
+            });
+            clearError();
+            document.getElementById('result-panel').classList.add('hidden');
+            lastNavUrl = '';
+            document.getElementById('nav-link').setAttribute('href', '#');
+        }
+
+        (function initEntropySource() {
+            document.querySelectorAll('input[name="entropy-source"]').forEach(radio => {
+                radio.checked = (radio.value === currentSource);
+            });
+            document.querySelectorAll('.entropy-card').forEach(card => {
+                card.classList.toggle('selected', card.dataset.card === currentSource);
+            });
+            VALID_SOURCES.forEach(id => {
+                setSourceStatus(id, id === currentSource ? 'ready' : 'idle');
+            });
+        })();
+
+        document.querySelectorAll('input[name="entropy-source"]').forEach(radio => {
+            radio.addEventListener('change', () => onSourceChange(radio.value));
+        });
+
+        function getFreshPosition() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject({ code: 0, message: '浏览器不支持定位' });
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    resolve, reject,
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            });
+        }
+
+        function requestGeolocation() {
+            if (!navigator.geolocation) {
+                setGeoStatus('fail');
+                showError('浏览器不支持定位，已禁止生成。');
+                return;
+            }
+            setGeoStatus('pending');
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentLat = position.coords.latitude;
+                    currentLng = position.coords.longitude;
+                    setGeoStatus('success');
+                },
+                () => {
+                    setGeoStatus('fail');
+                    showError('定位失败或被拒绝，已禁止生成。请允许浏览器定位后刷新页面；不会使用默认坐标偷偷计算。');
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        requestGeolocation();
+
+        const SOURCE_CONFIG = {
+            randomorg: { pointCount: 1000, circleRatio: 0.12 },
+            anu:       { pointCount: 2500, circleRatio: 0.075 }
+        };
+        const RANDOMORG_NUMBER_COUNT = SOURCE_CONFIG.randomorg.pointCount * 2;
+        const ANU_NUMBER_COUNT = SOURCE_CONFIG.anu.pointCount * 2;
+
+        function getPointCount(source) {
+            const cfg = SOURCE_CONFIG[source];
+            if (!cfg) throw new Error('未知的熵源：' + source);
+            return cfg.pointCount;
+        }
+        function getCircleRatio(source) {
+            const cfg = SOURCE_CONFIG[source];
+            if (!cfg) throw new Error('未知的熵源：' + source);
+            return cfg.circleRatio;
+        }
+
+        const radiusSelect = document.getElementById('radius-select');
+        const pointTypeSelect = document.getElementById('point-type');
+        const btnText = document.getElementById('btn-text');
+
+        function updatePointUIDisplay() {
+            if (generating) return;
+            btnText.innerText = geoOk ? '生成' : '定位失败，无法生成';
+        }
+
+        const ROAM_STORAGE_KEY = 'quantum-wanderer.roam-config';
+
+        function hasOption(select, value) {
+            return Array.prototype.some.call(select.options, o => o.value === value);
+        }
+
+        function loadSavedRoamConfig() {
+            try {
+                const raw = localStorage.getItem(ROAM_STORAGE_KEY);
+                if (!raw) return null;
+                const cfg = JSON.parse(raw);
+                return {
+                    pointType: cfg && hasOption(pointTypeSelect, cfg.pointType) ? cfg.pointType : null,
+                    radius:    cfg && hasOption(radiusSelect,    cfg.radius)    ? cfg.radius    : null
+                };
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveRoamConfig() {
+            try {
+                localStorage.setItem(ROAM_STORAGE_KEY, JSON.stringify({
+                    pointType: pointTypeSelect.value,
+                    radius: radiusSelect.value
+                }));
+            } catch (e) {}
+        }
+
+        (function initRoamConfig() {
+            const cfg = loadSavedRoamConfig();
+            if (!cfg) return;
+            if (cfg.pointType) pointTypeSelect.value = cfg.pointType;
+            if (cfg.radius) radiusSelect.value = cfg.radius;
+        })();
+
+        pointTypeSelect.addEventListener('change', saveRoamConfig);
+        radiusSelect.addEventListener('change', () => {
+            saveRoamConfig();
+            updatePointUIDisplay();
+        });
+
+        async function sha256Bytes(text) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+            return new Uint8Array(buf);
+        }
+
+        async function buildDirectPoints(intentText, values) {
+            const h = await sha256Bytes('pairing|' + (intentText || ''));
+            const n = values.length / 2;
+            if (!Number.isInteger(n) || n < 1) throw new Error('随机数个数不是偶数，无法配成点：' + values.length);
+            const shift = (((h[0] << 24) | (h[1] << 16) | (h[2] << 8) | h[3]) >>> 0) % n;
+            const pts = new Array(n);
+            for (let i = 0; i < n; i++) {
+                pts[i] = [values[i], values[n + (i + shift) % n]];
+            }
+            return pts;
+        }
+
+        function snip(text, n) {
+            n = n || 200;
+            const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+            return t.length > n ? t.slice(0, n) + '…' : t;
+        }
+        async function readSnippet(response, n) {
+            try { return snip(await response.text(), n); } catch (e) { return ''; }
+        }
+
+        async function fetchRandomOrgEntropy() {
+            assertActive('randomorg');
+            const url = 'https://www.random.org/decimal-fractions/?num=' + RANDOMORG_NUMBER_COUNT + '&dec=5&col=1&format=plain&rnd=new';
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 60000);
+            let response;
+            markRequestSent('randomorg');
+            try {
+                response = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+            } catch (error) {
+                setSourceStatus('randomorg', 'fail');
+                throw new Error('无法连接 RANDOM.ORG（未收到任何 HTTP 状态码，多为浏览器跨域限制或网络不可达）：'
+                    + (error.name === 'AbortError' ? '请求超时（60 秒无响应）' : error.name + ': ' + error.message));
+            } finally {
+                clearTimeout(timer);
+            }
+            if (!response.ok) {
+                setSourceStatus('randomorg', 'fail');
+                const body = await readSnippet(response);
+                throw new Error('RANDOM.ORG 返回 HTTP ' + response.status + (response.statusText ? ' ' + response.statusText : '')
+                    + (body ? '，响应内容：' + body : '，响应内容为空'));
+            }
+            const text = await response.text();
+            const numbers = text.trim().split('\n').map(s => Number(s.trim()));
+            if (numbers.length < RANDOMORG_NUMBER_COUNT || numbers.slice(0, RANDOMORG_NUMBER_COUNT).some(n => !Number.isFinite(n) || n < 0 || n > 1)) {
+                setSourceStatus('randomorg', 'fail');
+                throw new Error('RANDOM.ORG 返回 HTTP ' + response.status + '，但内容不是 ' + RANDOMORG_NUMBER_COUNT + ' 个 [0,1] 小数（实际解析出 ' + numbers.length + ' 行）。响应内容：' + (snip(text) || '（空）'));
+            }
+            setSourceStatus('randomorg', 'success');
+            return { source: 'randomorg', values: numbers.slice(0, RANDOMORG_NUMBER_COUNT) };
+        }
+
+        const ANU_API_KEYS = [
+            'VPGqExkuVm5gOXBkRNe6o2vfMBQCTYAKamSwN3kE',
+            'HZhTRVmkuk2afzt6rbjim7BsuF5iqxci8RFtc3Rn',
+            'L1utuW8BQi23XlRzKDlMI93y6FsdBpEyaYzAXZwU',
+            'BLXzo46wd37KNO5A9senQaaFriQkfHXN2hJdFUQf',
+            'XGrJHZsgC04ybqt8uthV89jCApyH8FSG2JHhsSEQ',
+            'zQaA18Pr5l1Hq2AAMBYYW8bTSEVsCIhT1AxB8wAB',
+            'EVZZ4pU5Ir7f3Ca4sE66z2fu60wlBKiA1uOaUU7P',
+            '6WVk5hn17N9zBeqcNFkfMRcEKug7oL1WQVTWkpg0',
+            'anPJFgIoxz1u8uYd3wDkO3q59pEwxlPeDQYwjT0b',
+            'al2qKcC5dO5WTsTttG1B1GEskqq3ZHI2AsWbP7Ie',
+            'KveiTTzoWr38KKarGmrjE3UHJ8ipAaou8JSGj2OU',
+            'UY6h3KDUmQ89E4ULwc1Du6Pquw0dz6OA6RGvNxht',
+            'RzN4PZfmta5VdYHApNuMHafmuXanKVXeaACzjVmC',
+            'rxl3hPUUft26Znv3SvUa03HXDlfOXtJhd1NAXJzh',
+            'DmMYenxdhD8S0RnDR85Ck92YxXZWQteh6G9CPDF3',
+            'YcB2f13GQs6E0AITA12SqQ9fy9RMNEr3e8E7qeyj',
+            'Sx4ZR0ZFHb2JhhN7qrKKX1NuqpnspwuO1lYQzl5R',
+            'iK79e5m3n024dZHZJu9cN2UYV85rZAZM23ydYGSh',
+            'C5sLtWyqzg8nAbjxt0fja35TN3rWBMqk4ssfFh1i',
+            'DkVstai4MI7HOmoMWzvKn7SMYociwXL55sOHf2DT',
+            '2c1VLqSoEQaWjCOHfsEV64wTsjHDSVRMaF61ETPA',
+            'CIzqKY7sJn7rQYKP81ARka8sQChDoCL67ttDkG0f',
+            'zStNtrkCbh11GFRZ14Aga2iPxe6dWnLU2rmRR4kB',
+            'PQppE1oz7G2f2KBX9LAmi2O9FA5OaHiQaMGoe1Rf',
+            'vg0YvThsuj5eNA2DvoX5c7cKPMkLM8iKmlHGVqQd',
+            'XbjHLDTE3q4zJw7ViCLHf4aA32Q9NH3f7YOOg1DA',
+            'KpXKDEKkH38s0vmQAsZII5v0mUPWOfTZ9eARD5dU',
+            '7jSaZ2dKvjS7xCZEhFSj4pkyX3d08nG2Zzilv9j7',
+            'abqxgcEk7A9iKtncznJb2OMLe4RVAWa5Lwa7Xr76',
+            'B8DlCsvlI64iaHMt165zw23WjdRK4Py95RGnIoji',
+            'i0c7NO2ig18y6QSzLJrCG8qnMGSzYA5Q6fGmgZ58',
+            '5AkZ0KAXLy5QPCvCeo3i87aevz1iW4sJ4yUcgC2q',
+            'Xq1q1G0TzT5k307bmR3gq4IxGkkZkFnp5Z7TmkOz',
+            'wbT1jbkdG54g3ST0G6UIZ9oM9sIEgDC06doy8Foq',
+            'lT3oqk1lgF7pdQ3cNG3hk3EgTRvfdDnm5RevcNvM',
+            'tdLE830pF13HdWdVgnp2P9TPEckoQ5gB5btMBoDz',
+            'u4rO9hWlp82FzS1MEffcSupdC1b3rs8BafWscuc0',
+            '2phHJ7jDpi2X6Xrc9irsF7NKKqC4MTF04YuFRwur',
+            'OzcM0vtiJN8sJxzoI5o8j9tAFGHHZ0u47XcNHtN8',
+            '2BRCSgjN3x8ZWUocSggiFqi3NzjlOYs2SgkThmN6',
+            'IEzAKtOFBQayvuT5L8XAE3hkO2ICT7IX7cuFybNG',
+            'gI5rdC9abb4pTYYhQhqs971xbNlmET7g2M8eP1eS',
+            'XEdtjk99lf26aPTvaxsiFwA97piUoSh15bdL3Wy2',
+            'Dw2ryaZfon2i3B5rr39vO1gStp9MD9C1v3riFKAa',
+            'bmojQ8leY48vqap9rvgiEauLhYvSKN0JaAFJsl8e',
+            '7OEl8WUyIHZscOxi2yML6cpYZ9as3Q46p7RSzXQ0',
+            'nfmxFGgn5p5vrgMecTPgNYyQljRmSHv3CbC6zDn4',
+            '8uQJR96Al5ajqQygWGhfJ3p02RKdQ2wU16TjxGbG',
+            'EoqQWgh00p9ylIX4WBSFA2WXZDWA49k86ngFqnZG',
+            'nxYrDEJTV17umMg9PsK7D38zkW0sY7ba3AZHHA7d',
+            'RdiKh44nGc0yv8hmFYZ75jW9JXtPuKu2PJzatyf2'
+        ];
+        const ANU_KEY_STORAGE = 'quantum-wanderer.anu-key-index';
+        const ANU_BLOCK_LENGTH = 1024;
+        const ANU_BLOCK_SIZE = 10;
+
+        let anuKeyIndex = (function () {
+            try {
+                const n = parseInt(localStorage.getItem(ANU_KEY_STORAGE), 10);
+                return Number.isInteger(n) && n >= 0 && n < ANU_API_KEYS.length ? n : 0;
+            } catch (e) {
+                return 0;
+            }
+        })();
+
+        function saveAnuKeyIndex() {
+            try { localStorage.setItem(ANU_KEY_STORAGE, String(anuKeyIndex)); } catch (e) {}
+        }
+
+        const ANU_TIMEOUT_MS = 30000;
+
+        function closeAnuKeyMenu() {
+            const menu = document.getElementById('anu-key-menu');
+            const btn = document.getElementById('anu-key-btn');
+            if (menu) menu.classList.add('hidden');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+
+        function buildAnuKeyMenu() {
+            const menu = document.getElementById('anu-key-menu');
+            if (!menu) return;
+            menu.innerHTML = '';
+            ANU_API_KEYS.forEach((key, i) => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'anu-key-item';
+                item.setAttribute('role', 'option');
+                item.textContent = String(i + 1);
+                item.addEventListener('click', () => selectAnuKey(i));
+                menu.appendChild(item);
+            });
+        }
+
+        function refreshAnuKeyPicker() {
+            const wrap = document.getElementById('anu-key-wrap');
+            const btn = document.getElementById('anu-key-btn');
+            const label = document.getElementById('anu-key-label');
+            if (!wrap || !btn || !label) return;
+            const show = (currentSource === 'anu');
+            wrap.classList.toggle('hidden', !show);
+            if (!show) { closeAnuKeyMenu(); return; }
+            label.textContent = 'Key ' + (anuKeyIndex + 1);
+            btn.disabled = generating;
+            if (generating) closeAnuKeyMenu();
+            const menu = document.getElementById('anu-key-menu');
+            if (menu && !menu.classList.contains('hidden')) buildAnuKeyMenu();
+        }
+
+        function selectAnuKey(i) {
+            if (generating) return;
+            anuKeyIndex = i;
+            saveAnuKeyIndex();
+            closeAnuKeyMenu();
+            clearError();
+            if (currentSource === 'anu') setSourceStatus('anu', 'ready');
+            refreshAnuKeyPicker();
+        }
+
+        (function initAnuKeyPicker() {
+            const btn = document.getElementById('anu-key-btn');
+            const menu = document.getElementById('anu-key-menu');
+            if (!btn || !menu) return;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (generating) return;
+                if (menu.classList.contains('hidden')) {
+                    buildAnuKeyMenu();
+                    menu.classList.remove('hidden');
+                    btn.setAttribute('aria-expanded', 'true');
+                } else {
+                    closeAnuKeyMenu();
+                }
+            });
+            document.addEventListener('click', (e) => {
+                if (!menu.contains(e.target)) closeAnuKeyMenu();
+            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAnuKeyMenu(); });
+        })();
+
+        async function tryAnuKey(url, idx) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), ANU_TIMEOUT_MS);
+            markRequestSent('anu');
+            try {
+                const response = await fetch(url, { method: 'GET', headers: { 'x-api-key': ANU_API_KEYS[idx] }, signal: ctrl.signal, cache: 'no-store' });
+                const text = await response.text();
+
+                if (response.status === 429 || response.status === 403 || response.status === 401) {
+                    return { ok: false, why: 'HTTP ' + response.status + (text ? '，' + snip(text, 80) : '') };
+                }
+                if (!response.ok) {
+                    return { ok: false, why: 'HTTP ' + response.status + (response.statusText ? ' ' + response.statusText : '') + (text ? '，' + snip(text, 80) : '') };
+                }
+                let payload;
+                try { payload = JSON.parse(text); }
+                catch (e) { return { ok: false, why: 'HTTP ' + response.status + '，内容不是合法 JSON：' + (snip(text, 80) || '（空）') }; }
+
+                const data = payload && payload.data;
+                const hex = (Array.isArray(data) && data.every(x => typeof x === 'string')) ? data.join('') : '';
+                const need = ANU_NUMBER_COUNT * 4;
+                if (!payload || payload.success === false || !/^[0-9a-fA-F]+$/.test(hex) || hex.length < need) {
+                    let reason;
+                    if (!payload) reason = '返回内容为空对象';
+                    else if (payload.success === false) reason = 'success:false' + (payload.message ? '，message=' + snip(payload.message, 80) : '');
+                    else if (!/^[0-9a-fA-F]+$/.test(hex)) reason = 'data 不是十六进制字符串数组';
+                    else reason = '只有 ' + hex.length + ' 个十六进制字符，至少需要 ' + need + ' 个';
+                    return { ok: false, why: '数据不符合预期：' + reason };
+                }
+                const values = new Array(ANU_NUMBER_COUNT);
+                for (let i = 0; i < ANU_NUMBER_COUNT; i++) {
+                    values[i] = parseInt(hex.substr(i * 4, 4), 16) / 65536;
+                }
+                return { ok: true, values: values };
+            } catch (error) {
+                if (error && error.name === 'AbortError') {
+                    return { ok: false, timeout: true, why: '超时（' + (ANU_TIMEOUT_MS / 1000) + ' 秒无响应）' };
+                }
+                if (navigator.onLine === false) {
+                    return { ok: false, offline: true, why: '浏览器处于离线状态' };
+                }
+                return { ok: false, why: '无响应（疑似额度用尽被跨域策略拦截，或网络中断）：' + (error && error.name ? error.name + ': ' : '') + (error && error.message || '') };
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchAnuEntropy() {
+            assertActive('anu');
+            const url = 'https://api.quantumnumbers.anu.edu.au/?type=hex16&length=' + ANU_BLOCK_LENGTH + '&size=' + ANU_BLOCK_SIZE;
+            const idx = anuKeyIndex;
+            const r = await tryAnuKey(url, idx);
+            if (r.ok) {
+                setSourceStatus('anu', 'success');
+                return { source: 'anu', values: r.values };
+            }
+            setSourceStatus('anu', 'fail');
+            throw new Error('ANU Key ' + (idx + 1) + ' 请求失败：' + r.why + '。不会自动切换 Key，请点右上角的 Key 数字手动换一个再试');
+        }
+
+        refreshAnuKeyPicker();
+
+        async function fetchEntropy() {
+            const src = getActiveSource();
+            if (src === 'randomorg') return await fetchRandomOrgEntropy();
+            if (src === 'anu')       return await fetchAnuEntropy();
+            throw new Error('未知的熵源：' + src);
+        }
+
+        async function calculateClusterTarget(lat, lng, radius, mode, entropyBundle) {
+            const TOTAL_POINTS = entropyBundle.pointCount;
+            let points = [];
+
+            for (let i = 0; i < TOTAL_POINTS; i++) {
+                const r1 = entropyBundle.points[i][0];
+                const r2 = entropyBundle.points[i][1];
+                let r = radius * Math.sqrt(r1);
+                let theta = r2 * 2 * Math.PI;
+
+                const x = r * Math.cos(theta);
+                const y = r * Math.sin(theta);
+
+                let deltaLat = x / 111000;
+                let deltaLng = y / (111000 * Math.cos(lat * (Math.PI / 180)));
+
+                points.push({
+                    lat: lat + deltaLat,
+                    lng: lng + deltaLng,
+                    distance: r,
+                    x: x,
+                    y: y
+                });
+            }
+
+            let targetPoint = points[0];
+            const checkRadius = radius * entropyBundle.circleRatio;
+            const checkRadiusSq = checkRadius * checkRadius;
+
+            function distSq(a, b) {
+                const dx = a.x - b.x;
+                const dy = a.y - b.y;
+                return dx * dx + dy * dy;
+            }
+
+            if (mode === 'attractor') {
+                let maxDensity = -1;
+                for (let i = 0; i < points.length; i++) {
+                    let neighbors = 0;
+                    for (let j = 0; j < points.length; j++) {
+                        if (i !== j && distSq(points[i], points[j]) < checkRadiusSq) neighbors++;
+                    }
+                    if (neighbors > maxDensity) {
+                        maxDensity = neighbors;
+                        targetPoint = points[i];
+                    }
+                }
+            } else if (mode === 'void') {
+                const edgeLimit = radius * 0.9;
+                let fewestNeighbors = Infinity;
+                let bestMinDist = -1;
+                let found = false;
+                for (let i = 0; i < points.length; i++) {
+                    if (points[i].distance > edgeLimit) continue;
+                    let neighbors = 0;
+                    let minDist = Infinity;
+                    for (let j = 0; j < points.length; j++) {
+                        if (i === j) continue;
+                        const d = Math.sqrt(distSq(points[i], points[j]));
+                        if (d < checkRadius) neighbors++;
+                        if (d < minDist) minDist = d;
+                    }
+                    if (!found || neighbors < fewestNeighbors ||
+                        (neighbors === fewestNeighbors && minDist > bestMinDist)) {
+                        fewestNeighbors = neighbors;
+                        bestMinDist = minDist;
+                        targetPoint = points[i];
+                        found = true;
+                    }
+                }
+                if (!found) targetPoint = points[0];
+            } else if (mode === 'power') {
+                const inner = checkRadius;
+                const outer = radius - checkRadius;
+                let bestEnergy = -1;
+                let found = false;
+                for (let i = 0; i < points.length; i++) {
+                    if (points[i].distance < inner || points[i].distance > outer) continue;
+                    let energy = 0;
+                    for (let j = 0; j < points.length; j++) {
+                        if (i === j) continue;
+                        const d2 = distSq(points[i], points[j]);
+                        if (d2 < checkRadiusSq) {
+                            energy += 1 - Math.sqrt(d2) / checkRadius;
+                        }
+                    }
+                    if (energy > bestEnergy) {
+                        bestEnergy = energy;
+                        targetPoint = points[i];
+                        found = true;
+                    }
+                }
+                if (!found) targetPoint = points[0];
+            }
+
+            return targetPoint;
+        }
+
+        function buildBaiduMapNavUrl(oLat, oLng, dLat, dLng, name) {
+            return 'bdapp://map/direction'
+                + '?origin=latlng:' + oLat + ',' + oLng + '|name:' + encodeURIComponent('我的位置')
+                + '&destination=latlng:' + dLat + ',' + dLng + '|name:' + encodeURIComponent('量子漫游点·' + name)
+                + '&mode=walking'
+                + '&coord_type=wgs84'
+                + '&src=andr.baidu.open.randonaut';
+        }
+
+        function launchBaiduMapNav(ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (!lastNavUrl) {
+                alert('请先点击上方按钮生成漫游目标');
+                return false;
+            }
+            window.location.href = lastNavUrl;
+            return false;
+        }
+
+        document.getElementById('generate-btn').addEventListener('click', async () => {
+            if (!geoOk) {
+                showError('定位未成功，已禁止生成。请允许浏览器定位后刷新页面。');
+                return;
+            }
+
+            const radius = parseInt(radiusSelect.value);
+            const mode = pointTypeSelect.value;
+            const intentText = document.getElementById('intent-input').value;
+
+            const btn = document.getElementById('generate-btn');
+            btn.disabled = true;
+            btnText.innerText = '定位中...';
+
+            try {
+                generating = true;
+                refreshAnuKeyPicker();
+                const token = ++generationToken;
+                document.querySelectorAll('.entropy-card').forEach(c => c.classList.add('locked'));
+
+                try {
+                    const pos = await getFreshPosition();
+                    currentLat = pos.coords.latitude;
+                    currentLng = pos.coords.longitude;
+                } catch (error) {
+                    const reason = error && error.code === 1 ? '定位权限被拒绝'
+                                 : error && error.code === 2 ? '当前位置不可用（信号差或系统定位未开启）'
+                                 : error && error.code === 3 ? '定位超时（10 秒无结果）'
+                                 : (error && error.message) || '未知错误';
+                    showError('已中止计算：点击生成时重新定位失败（' + reason + '）。不会使用页面打开时的旧坐标，请确认定位权限与信号后再点一次「生成」。');
+                    return;
+                }
+                if (token !== generationToken) return;
+                btnText.innerText = '生成中...';
+
+                const activeId = currentSource;
+
+                let rawEntropy;
+                try {
+                    rawEntropy = await fetchEntropy();
+                } catch (error) {
+                    showError('已中止计算 [' + activeId + ']：' + error.message + '。本工具强制要求真随机熵源，不启用任何本地回退。');
+                    return;
+                }
+                if (token !== generationToken) return;
+
+                ['randomorg', 'anu'].forEach(id => {
+                    if (id !== activeId) setSourceStatus(id, 'idle');
+                });
+
+                const pointCount = getPointCount(rawEntropy.source);
+                const circleRatio = getCircleRatio(rawEntropy.source);
+                const pts = await buildDirectPoints(intentText, rawEntropy.values);
+                if (pts.length !== pointCount) throw new Error('点数与固定档位不符，已中止');
+                const entropyBundle = { mode: 'direct', source: rawEntropy.source, pointCount, circleRatio, points: pts };
+
+                let target = await calculateClusterTarget(currentLat, currentLng, radius, mode, entropyBundle);
+
+                document.getElementById('target-lat').innerText = target.lat.toFixed(2);
+                document.getElementById('target-lng').innerText = target.lng.toFixed(2);
+                document.getElementById('dist-num').innerText = Math.round(target.distance);
+
+                const destName = (intentText && intentText.trim()) ? intentText.trim() : '自由漫游';
+                lastNavUrl = buildBaiduMapNavUrl(currentLat, currentLng, target.lat, target.lng, destName);
+                document.getElementById('nav-link').setAttribute('href', lastNavUrl);
+
+                clearError();
+                document.getElementById('result-panel').classList.remove('hidden');
+            } catch (error) {
+                showError('计算出错，已中止：' + error.message);
+            } finally {
+                generating = false;
+                refreshAnuKeyPicker();
+                document.querySelectorAll('.entropy-card').forEach(c => c.classList.remove('locked'));
+                refreshGenerateAvailability();
+            }
+        });
+    </script>
+    <!-- 仅外观联动 -->
+    <script>
+    (function () {
+        var btn = document.getElementById('generate-btn');
+        var txt = document.getElementById('btn-text');
+        var stage = document.querySelector('.stage');
+        function sync() {
+            var busy = /\.\.\.\s*$/.test(txt.textContent || '');
+            btn.classList.toggle('busy', busy);
+            btn.classList.toggle('off', btn.disabled && !busy);
+            stage.classList.toggle('busy', busy);
+            document.body.classList.toggle('is-busy', busy);
+        }
+        new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true });
+        sync();
+    })();
+    </script>
+</body>
+</html>
